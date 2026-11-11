@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 import requests
+from context_signals import classify_thread_age_staleness
 
 class DDWSentimentAnalyzer:
     """
@@ -106,7 +107,7 @@ class DDWSentimentAnalyzer:
             r_url = _sanitize(thread_root.get("url"))
             r_orig = _sanitize(thread_root.get("original_text"))
             r_trans = _sanitize(thread_root.get("translated_text"))
-            r_content = r_trans if r_trans != "N/A" else r_orig
+            r_content = r_trans if r_trans != "N/A" else (r_orig if r_orig != "N/A" else _sanitize(thread_root.get("text")))
             prior_cnt = thread_root.get("prior_posts_count", 0)
 
             if thread_root.get("is_target_post"):
@@ -116,18 +117,32 @@ class DDWSentimentAnalyzer:
             else:
                 root_status = f"Earliest Retrieved Ancestor ({prior_cnt} posts prior; thread exceeds lookback cap)"
 
+            t_epoch = target.get("timestamp")
+            r_epoch = thread_root.get("timestamp")
+            if not thread_root.get("is_target_post") and t_epoch is not None and r_epoch is not None:
+                gap_days = (int(t_epoch) - int(r_epoch)) / 86400.0
+                stale_tier = classify_thread_age_staleness(t_epoch, r_epoch, is_target_root=False)
+                if stale_tier == "false":
+                    age_line = f"\nThread Age at Target Reply: {gap_days:.1f} days after Post #1 [<= 15d fresh window -> baseline stale=false]"
+                elif stale_tier == "partial":
+                    age_line = f"\nThread Age at Target Reply: {gap_days:.1f} days after Post #1 [15-60d aging window -> baseline stale=partial]"
+                else:
+                    age_line = f"\nThread Age at Target Reply: {gap_days:.1f} days after Post #1 [> 60d stale/resurfaced thread -> stale=true]"
+            else:
+                age_line = ""
+
             thread_section = f"""
 ============================================================
 1b. FORUM THREAD ROOT CONTEXT (Post #1 — Original Topic / Pitch)
 ============================================================
 Status: {root_status}
-Post #1 ID: {r_id} | Timestamp: {r_ts}
+Post #1 ID: {r_id} | Timestamp: {r_ts}{age_line}
 <<<UNTRUSTED_CONTENT>>>
 Post #1 Author: {r_author}
 Thread Subject: {r_subject}
 Thread URL: {r_url}
 Post #1 Opening Content:
-{r_content[:1200] if r_content != 'N/A' else 'No thread opening text recorded'}
+{r_content[:5000] if r_content != 'N/A' else 'No thread opening text recorded'}
 <<<UNTRUSTED_CONTENT>>>
 """
 
@@ -235,6 +250,9 @@ CRITICAL ANALYTIC DIRECTIVES:
 1. Ground your assessment STRICTLY in the provided text, channel context, and surrounding messages. DO NOT rely on or extrapolate from external or potentially stale pre-trained memory.
 2. DO NOT force a probability judgment on casual questions, inquiries, user complaints, or ambiguous banter. If a user asks an open question (e.g., 'Any verified taking X?'), or discusses past scams without offering an active breach or verifiable payload, assign 'Undetermined_Insufficient_Data' and explain that it is an open inquiry/discussion rather than an assertive threat claim.
 3. Treat uncorroborated bot broadcasts or shopping lists without attached samples or proof as unverified market listings ('Roughly_Even_Chance' or 'Unlikely' depending on platform context), rather than assuming legitimacy or assuming complete fabrication without proof.
+4. FORUM THREAD REPLY ANCHORING: When the TARGET POST is a reply inside a forum thread (Section 1b is present and Target post IS NOT Post #1), anchor 'threat_and_supply_chain' (intent_category, estimative_probability, targeted_entities, targeted_sectors, targeted_technologies, explicitly_claimed_actor) on the thread's primary offering in Post #1 evaluated in light of the surrounding replies, unless the target reply itself introduces a new standalone threat offer. Always record the target reply's specific posture in 'community_sentiment_and_reaction.post_author_posture' (e.g., 'Unlock_Filler', 'Vouching_Or_Confirming', 'Reporting_Stale_Or_Broken_Data', 'Disputing_Or_Calling_Out_Scam').
+5. UNLOCK REPLIES VS. VOUCHES & 3-TIER THREAD STALENESS (<=15d 'false', 15-60d 'partial', >60d 'true'): In forum leak threads with hidden content ('reply to view'), classify generic short replies ('thanks', 'ty', 'nciee', 'good') or quote-only replies as 'Unlock_Engagement_Only' — NEVER treat unlock filler as 'Vouched_Confirmed'. For 'stale_or_broken_data_warnings', output one of ['false', 'partial', 'true']: if Post #1 is within 15 days (<= 15d) and no peers report dead links/broken data, output 'false'; if Post #1 is between 15 and 60 days old (15d < age <= 60d), output 'partial' (unless peers explicitly confirm dead links/reposted old dumps, which escalates to 'true'); if Post #1 is > 60 days old (or peers confirm dead links, wrong passwords, or old/reposted data), output 'true' and note the thread-age gap in 'estimative_probability.rationale' and 'executive_summary'.
+6. FINANCIAL CRIME CATEGORIES: Assign 'financial_crime' for explicit illicit financial activity (selling stolen cards/CVVs, recruiting personal/corporate money-mule bank accounts with commissions, laundering 'hacker/black funds', or selling compromised bank accounts). Assign 'potential_financial_crime' for grey-market or ambiguous financial solicitations (informal P2P/OTC crypto cashouts, unverified corporate/payment account rentals, or KYC solicitation where illicit use is suspected from context but not explicitly stated).
 
 NOTE ON SHORT CHATS:
 Do not discard or ignore short or one-word messages (e.g. "dm'ed", "price?", "+", "vouch", "scam").
@@ -283,7 +301,7 @@ INSTRUCTIONS & OUTPUT FORMAT
 Analyze the interaction and return ONLY a valid JSON object matching this schema:
 {{
   "threat_and_supply_chain": {{
-    "intent_category": "One of: ['Initial_Access_Sale', 'Database_Breach_Leak', 'Exploit_PoC_Trade', 'Stealer_Logs_Distribution', 'Marketplace_Dispute', 'General_Chatter', 'Administrative_Rule']",
+    "intent_category": "One of: ['Initial_Access_Sale', 'Database_Breach_Leak', 'Exploit_PoC_Trade', 'Stealer_Logs_Distribution', 'financial_crime', 'potential_financial_crime', 'Marketplace_Dispute', 'General_Chatter', 'Administrative_Rule']",
     "estimative_probability": {{
       "level": "One of: ['Almost_Certain', 'Highly_Likely', 'Roughly_Even_Chance', 'Unlikely', 'Remote', 'Undetermined_Insufficient_Data']",
       "probability_range": "One of: ['> 90%', '70% - 89%', '40% - 69%', '20% - 39%', '< 20%', 'N/A']",
@@ -291,18 +309,20 @@ Analyze the interaction and return ONLY a valid JSON object matching this schema
       "rationale": "<1-2 sentences explaining why this probability level was assigned based strictly on observable evidence or lack thereof>"
     }},
     "is_actionable_threat": <true or false>,
-    "explicitly_claimed_actor": "<Threat actor or group name ONLY if explicitly written/claimed in the post text (e.g. 'ShinyHunters', 'LockBit'), otherwise null>",
+    "explicitly_claimed_actor": "<Threat actor or group name ONLY if explicitly written/claimed in the target post or Post #1 text (e.g. 'ShinyHunters', 'LockBit', 'KromSec'), otherwise null>",
     "targeted_entities": ["<Specific organization, company, or brand names targeted/compromised, or empty list []>"],
     "targeted_sectors": ["<Specific industry sectors targeted, e.g. 'Logistics', 'Financial Services', 'Healthcare', or empty list []>"],
     "targeted_technologies": ["<Specific software, hardware, or VPN appliances targeted, e.g. 'Enterprise VPN Gateway', 'Firewall Appliance', or empty list []>"]
   }},
   "community_sentiment_and_reaction": {{
-    "reaction_status": "One of: ['Vouched_Confirmed', 'Negotiation_In_Progress', 'Accused_Of_Scam', 'Indifferent_Ignored']",
+    "post_author_posture": "One of: ['Offering_Sale_Or_Leak', 'Seeking_To_Buy_Or_Recruit', 'Vouching_Or_Confirming', 'Disputing_Or_Calling_Out_Scam', 'Reporting_Stale_Or_Broken_Data', 'Unlock_Filler', 'Open_Inquiry_Or_Chatter']",
+    "reaction_status": "One of: ['Vouched_Confirmed', 'Negotiation_In_Progress', 'Unlock_Engagement_Only', 'Disputed_Stale_Or_Broken', 'Accused_Of_Scam', 'Indifferent_Ignored']",
     "buyer_interest_detected": <true or false>,
     "vouches_detected": <true or false>,
     "disputes_or_scam_warnings": <true or false>,
-    "supporting_evidence_quotes": ["<Exact short quotes from surrounding messages showing interest, dispute, or vouchers>"],
-    "reaction_narrative": "<1-2 sentences summarizing how surrounding chats reacted to the target post>"
+    "stale_or_broken_data_warnings": "One of: ['false', 'partial', 'true']",
+    "supporting_evidence_quotes": ["<Exact short quotes from surrounding messages showing interest, unlock filler, stale/dead link reports, dispute, or vouchers>"],
+    "reaction_narrative": "<1-2 sentences summarizing the target post's posture and how surrounding chats reacted>"
   }},
   "channel_intelligence": {{
     "primary_theme": "<Brief description of channel topic (e.g., Initial Access, Carding/Combolists, Stealer Logs, Hacktivism)>",
@@ -372,6 +392,31 @@ Analyze the interaction and return ONLY a valid JSON object matching this schema
                     clean_text = clean_text[start:end+1].strip()
 
             analysis_data = json.loads(clean_text)
+
+            # Enforce 3-tier thread-age staleness floor ('false' | 'partial' | 'true')
+            csr = analysis_data.get("community_sentiment_and_reaction")
+            if isinstance(csr, dict):
+                raw_stale = csr.get("stale_or_broken_data_warnings")
+                if isinstance(raw_stale, bool):
+                    llm_stale = "true" if raw_stale else "false"
+                elif isinstance(raw_stale, str) and raw_stale.strip().lower() in ("false", "partial", "true"):
+                    llm_stale = raw_stale.strip().lower()
+                else:
+                    llm_stale = "false"
+
+                target_obj = context_bundle.get("target", {})
+                thread_root = context_bundle.get("channel_or_thread", {}).get("thread_root")
+                age_stale = "false"
+                if isinstance(thread_root, dict):
+                    age_stale = classify_thread_age_staleness(
+                        target_obj.get("timestamp"),
+                        thread_root.get("timestamp"),
+                        is_target_root=bool(thread_root.get("is_target_post")),
+                    )
+                rank = {"false": 0, "partial": 1, "true": 2}
+                csr["stale_or_broken_data_warnings"] = (
+                    age_stale if rank[age_stale] >= rank[llm_stale] else llm_stale
+                )
 
             # Attach audit metadata
             analysis_data["_metadata"] = {

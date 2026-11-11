@@ -195,10 +195,12 @@ python main.py --channel "channel_name"
     "targeted_technologies": ["Identity Verification Gateway"]
   },
   "community_sentiment_and_reaction": {
+    "post_author_posture": "Offering_Sale_Or_Leak",
     "reaction_status": "Indifferent_Ignored",
     "buyer_interest_detected": false,
     "vouches_detected": false,
     "disputes_or_scam_warnings": false,
+    "stale_or_broken_data_warnings": "false",
     "supporting_evidence_quotes": [],
     "reaction_narrative": "Broadcast via automated syndication feed without interactive chat replies."
   },

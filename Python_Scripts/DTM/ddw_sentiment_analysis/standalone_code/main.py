@@ -5,7 +5,7 @@ import sys
 
 from ddw_client import GTIDDWClient
 from analyzer import DDWSentimentAnalyzer
-from context_signals import MIN_CONTEXT_WINDOW
+from context_signals import MIN_CONTEXT_WINDOW, classify_thread_age_staleness
 
 
 def _load_dotenv_files() -> None:
@@ -242,9 +242,16 @@ def main():
             print("🧵 Thread Root    : Target post IS Post #1 (Original Post)")
         else:
             r_snip = (thread_root.get("text") or "").replace("\n", " ")[:140]
+            t_ts = target.get("timestamp")
+            r_ts = thread_root.get("timestamp")
+            age_tag = ""
+            if t_ts is not None and r_ts is not None:
+                gap_d = (int(t_ts) - int(r_ts)) / 86400.0
+                s_tier = classify_thread_age_staleness(t_ts, r_ts, is_target_root=False)
+                age_tag = f" | +{gap_d:.1f}d after Post #1 [stale={s_tier}]"
             print(
                 f"🧵 Thread Post #1 : {thread_root.get('id')} by {thread_root.get('author')} "
-                f"({thread_root.get('prior_posts_count')} replies prior)"
+                f"({thread_root.get('prior_posts_count')} replies prior{age_tag})"
             )
             print(f"   Post #1 Snippet: {r_snip}...")
     print("-" * 70)
@@ -397,7 +404,14 @@ def main():
         if threat.get("targeted_technologies"):
             print(f"   • Targeted Tech        : {', '.join(threat.get('targeted_technologies'))}")
         if sentiment:
-            print(f"   • Community Sentiment  : {sentiment.get('reaction_status')} (Vouched: {sentiment.get('vouches_detected')}, Disputes: {sentiment.get('disputes_or_scam_warnings', False)})")
+            if sentiment.get("post_author_posture"):
+                print(f"   • Target Post Posture  : {sentiment.get('post_author_posture')}")
+            print(
+                f"   • Community Sentiment  : {sentiment.get('reaction_status')} "
+                f"(Vouched: {sentiment.get('vouches_detected')}, "
+                f"Scam Disputes: {sentiment.get('disputes_or_scam_warnings', False)}, "
+                f"Stale/Broken: {sentiment.get('stale_or_broken_data_warnings', False)})"
+            )
         if b_comm:
             print(f"   • Behavioral Commentary: {b_comm}")
         if rec:

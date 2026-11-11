@@ -25,6 +25,9 @@ VELOCITY_RADIUS_SEC = 90          # Surrounding messages counted within +/- 90s 
 VELOCITY_MIN_MESSAGES = 4
 VELOCITY_MIN_SENDERS = 4
 UNLOCK_REPLY_MAX_CHARS = 20       # Forum replies at or below this length on a non-root post
+THREAD_AGE_FRESH_DAYS = 15        # <= 15 days after Post #1: fresh thread (stale=false)
+THREAD_AGE_STALE_DAYS = 60        # 15 < days <= 60: aging (stale=partial); > 60 days: stale (stale=true)
+THREAD_AGE_GAP_DAYS = THREAD_AGE_FRESH_DAYS
 QUOTE_ONLY_OWN_WORDS_MAX = 40     # Own words after a quoted block at or below this = quote-only reply
 NEAR_DUPLICATE_RATIO = 0.85       # SequenceMatcher ratio treated as "same text" (relay / parroting)
 NEAR_DUPLICATE_MIN_CHARS = 40     # Shorter texts must match exactly to count as duplicates
@@ -555,6 +558,27 @@ def _analyze_handles(window: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]]
 # ---------------------------------------------------------------------------
 # Public entry points
 # ---------------------------------------------------------------------------
+def classify_thread_age_staleness(
+    target_ts: Optional[int],
+    root_ts: Optional[int],
+    is_target_root: bool = False,
+) -> str:
+    """
+    Classify forum thread-age staleness into 3 tiers:
+      - <= 15 days (or non-threaded / target IS Post #1): 'false'
+      - > 15 and <= 60 days: 'partial'
+      - > 60 days: 'true'
+    """
+    if is_target_root or target_ts is None or root_ts is None:
+        return "false"
+    age_gap_days = max(0.0, (int(target_ts) - int(root_ts)) / 86400.0)
+    if age_gap_days <= THREAD_AGE_FRESH_DAYS:
+        return "false"
+    if age_gap_days <= THREAD_AGE_STALE_DAYS:
+        return "partial"
+    return "true"
+
+
 def analyze_context_signals(
     target_obj: Dict[str, Any],
     prev_msgs: List[Dict[str, Any]],
@@ -651,7 +675,7 @@ def analyze_context_signals(
                 f"are interleaved promos, not replies to the target."
             )
 
-    # 6. Forum unlock chatter on an established thread
+    # 6. Forum unlock chatter and thread-age gap on an established thread
     if comm_type == "forum_post" and thread_root and not thread_root.get("is_target_post"):
         t_text = tgt["primary"]
         if 0 < len(t_text) <= UNLOCK_REPLY_MAX_CHARS:
@@ -668,6 +692,43 @@ def analyze_context_signals(
                 f"({thread_root.get('prior_posts_count', '?')} prior posts){extra} — reply-to-unlock filler rather than "
                 f"technical vetting."
             )
+
+        root_ts = thread_root.get("timestamp")
+        if target_ts is not None and root_ts is not None:
+            age_gap_sec = int(target_ts) - int(root_ts)
+            age_gap_days = age_gap_sec / 86400.0
+            stale_tier = classify_thread_age_staleness(target_ts, root_ts, is_target_root=False)
+            if stale_tier in ("partial", "true"):
+                root_author = (thread_root.get("author") or "").strip()
+                op_active = bool(
+                    root_author
+                    and root_author != "Unknown"
+                    and any(m["sender"] == root_author for m in window)
+                )
+                root_iso = thread_root.get("timestamp_iso") or str(root_ts)
+                target_iso = target_obj.get("timestamp_iso") or str(target_ts)
+                if stale_tier == "partial":
+                    tier_desc = f"{age_gap_days:.1f} days (within {THREAD_AGE_FRESH_DAYS}-{THREAD_AGE_STALE_DAYS}d window -> stale=partial)"
+                    tail = (
+                        f"Post #1 author '{root_author}' is active in the current window — aging thread (stale=partial); "
+                        f"verify whether this reflects an ongoing service or an aging listing."
+                        if op_active
+                        else f"no recent Post #1 author ('{root_author or 'Unknown'}') activity in the window — "
+                             f"aging thread (stale=partial)."
+                    )
+                else:
+                    tier_desc = f"{age_gap_days:.1f} days (> {THREAD_AGE_STALE_DAYS}d threshold -> stale=true)"
+                    tail = (
+                        f"though Post #1 author '{root_author}' is active in the current window — "
+                        f"resurfaced/stale thread (stale=true); verify whether OP is reviving an older listing."
+                        if op_active
+                        else f"no recent Post #1 author ('{root_author or 'Unknown'}') activity in the window — "
+                             f"resurfaced/stale thread (stale=true) rather than a newly announced breach or offer."
+                    )
+                insights.append(
+                    f"Thread-age gap: {tier_desc}; target reply posted on {target_iso} on a thread started on "
+                    f"{root_iso} with {tail}"
+                )
 
     return {"insights": insights, "handle_mentions": handle_records}
 
