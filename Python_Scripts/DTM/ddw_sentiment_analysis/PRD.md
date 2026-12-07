@@ -74,7 +74,7 @@ graph TD
 
 * **REQ-P1-01: Direct Sliding Context Window Retrieval**
   - Query GTI DDW `/previous_communications/{id}` and `/next_communications/{id}` for $\pm N$ messages (default: 10, configurable up to 40).
-  - **Minimum effective window: 7 per side** (`MIN_CONTEXT_WINDOW`). Smaller `--window` values are raised to 7 with a console notice because the broadcast, shared-handle and velocity heuristics in REQ-P1-05 are not meaningful below that; both the requested and the configured size are recorded in the export (`window_size_requested`, `window_size_configured`).
+  - **Minimum effective window: 7 per side** (`MIN_CONTEXT_WINDOW`). Smaller `--window` values are raised to 7 with a console notice because the monologue, two-account, megaphone, and duplicate structural signals in REQ-P1-05 are not meaningful below that; both the requested and the configured size are recorded in the export (`window_size_requested`, `window_size_configured`).
   - Preserve all chronological chats, including one-word negotiation/vouch messages (`"dm'ed"`, `"price?"`, `"+"`).
   - Retrieve both original language and English translated text to preserve fidelity.
 
@@ -183,7 +183,7 @@ Following intelligence community standards (ICD 203 / Kent Scale), arbitrary 1â€
 ### 5.2 Attribution Stance & Epistemic Scope (Phase 1)
 * **Explicit-Only Attribution:** Underground channels routinely mirror, scrape, or forward content. To prevent hallucination, Phase 1 only records a threat actor or group name if it is **explicitly stated within the message text itself** (otherwise recorded as `null`).
 * **Strict Observable Post Grounding:** Analysis is based strictly on observable post content and surrounding channel context. Pre-trained LLM memory is explicitly NOT used to infer validity because static model knowledge may be stale or conflate separate breach events across different time horizons.
-* **Corroboration Scope:** External live corroboration (GTI intelligence reports, DDW historical entity searches) is explicitly deferred to Phase 2. All Phase 1 evaluations carry the disclaimer: *"Assessment is based exclusively on the target post and immediate channel context window. External threat intelligence corroboration has not been performed."*
+* **Corroboration Scope:** External live corroboration (GTI intelligence reports, DDW historical entity searches) is deferred to Phase 2. Evaluations without `--profile-author` carry: *"Assessment is based exclusively on the target post and immediate channel context window. External threat intelligence corroboration has not been performed."* Evaluations with `--profile-author` carry: *"Assessment is based on the target post, immediate channel context window, and bounded cross-channel author history. External threat intelligence report corroboration has not been performed."*
 
 ---
 

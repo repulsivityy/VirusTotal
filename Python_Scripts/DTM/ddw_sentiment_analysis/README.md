@@ -113,7 +113,7 @@ export GEMINI_API_KEY="your-gemini-api-key"
 Run commands from the `standalone_code/` directory:
 
 ### 1. Contextual Post Evaluation
-Evaluates a specific post within a $\pm 10$ message context window (default). `--window` accepts 1–40, but values below **7** are raised to 7 with a console note — the broadcast, shared-handle and velocity heuristics are not meaningful on fewer messages per side:
+Evaluates a specific post within a $\pm 10$ message context window (default). `--window` accepts 1–40, but values below **7** are raised to 7 with a console note — the monologue, two-account, megaphone, and duplicate structural signals need at least 7 messages per side:
 ```bash
 python main.py --id "185fa470-ec54-4ee4-97ae-ac5f5c4109b5" --window 10
 ```
@@ -205,10 +205,15 @@ python main.py --channel "channel_name"
     "channel_context_takeaway": "Automated leak aggregation channel reposting breach disclosures from underground forums.",
     "channel_credibility": "Medium"
   },
-  "behavioral_commentary": "Standard organic post with no automated or multi-account coordination patterns observed.",
+  "behavioral_commentary": "Single syndication post with no window duplicates, nested-quote replies, or multi-account repetition signals observed.",
   "investigative_recommendation": "Cross-reference internal supplier exposure against affected third-party identity verification integrations.",
   "analytic_scope_disclaimer": "Assessment is based exclusively on the target post and immediate channel context window. External threat intelligence corroboration has not been performed.",
-  "executive_summary": "A high-confidence breach leak affecting an enterprise identity verification vendor was syndicated with verifiable data samples, posing downstream supply chain exposure to dependent logistics and automotive partners."
+  "executive_summary": "A high-confidence breach leak affecting an enterprise identity verification vendor was syndicated with verifiable data samples, posing downstream supply chain exposure to dependent logistics and automotive partners.",
+  "_metadata": {
+    "model": "gemini-3.8-flash",
+    "analysis_timestamp": "2026-11-20T07:31:00+00:00",
+    "prompt_version": "5.0-minimal-core"
+  }
 }
 ```
 

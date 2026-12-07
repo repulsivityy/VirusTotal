@@ -58,8 +58,8 @@ def main():
         default=10,
         help=(
             f"Number of messages before and after the target post (default: 10, max: 40). "
-            f"Values below {MIN_CONTEXT_WINDOW} are raised to {MIN_CONTEXT_WINDOW}: the broadcast / handle / "
-            f"velocity heuristics are not meaningful on fewer messages."
+            f"Values below {MIN_CONTEXT_WINDOW} are raised to {MIN_CONTEXT_WINDOW}: the structural window "
+            f"signals (monologue, two-account, megaphone, duplicates) are not meaningful on fewer messages."
         )
     )
     parser.add_argument(
@@ -192,8 +192,8 @@ def main():
     window = max(MIN_CONTEXT_WINDOW, requested_window)
     if window != requested_window:
         print(
-            f"\nℹ️  Context window raised from {requested_window} to {window}: the behavioral heuristics "
-            f"(broadcast, shared-handle, velocity) need at least {MIN_CONTEXT_WINDOW} messages per side."
+            f"\nℹ️  Context window raised from {requested_window} to {window}: the structural window signals "
+            f"(monologue, two-account, megaphone, duplicates) need at least {MIN_CONTEXT_WINDOW} messages per side."
         )
     profile_author = args.profile_author
     author_limit = max(1, min(args.author_history_limit, 25))
