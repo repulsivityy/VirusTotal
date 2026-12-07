@@ -308,18 +308,35 @@ class GTIDDWClient:
             rels = m.get("relationships", {})
             msg_ts = attrs.get("timestamp")
 
-            platform_name = "Unknown Platform"
-            ch_data = rels.get("communication_channel", {}).get("data")
-            srv_data = rels.get("service", {}).get("data")
+            ch_data = (rels.get("communication_channel") or {}).get("data")
+            srv_data = (rels.get("service") or {}).get("data")
+            has_ch = bool(ch_data) and isinstance(ch_data, dict)
+            has_srv = bool(srv_data) and isinstance(srv_data, dict)
 
-            if ch_data and isinstance(ch_data, dict):
-                ch_id = ch_data.get("id")
-                ch_meta = self.get_channel_metadata(ch_id)
-                platform_name = ch_meta.get("attributes", {}).get("name") or "Telegram Channel"
-            elif srv_data and isinstance(srv_data, dict):
-                srv_id = srv_data.get("id")
-                srv_meta = self.get_service_metadata(srv_id)
-                platform_name = srv_meta.get("attributes", {}).get("name") or "Darknet Forum"
+            ch_name: Optional[str] = None
+            if has_ch and ch_data.get("id"):
+                ch_meta = self.get_channel_metadata(ch_data["id"])
+                ch_name = ((ch_meta.get("attributes") or {}).get("name") or "").strip() or None
+
+            srv_name: Optional[str] = None
+            if has_srv and srv_data.get("id"):
+                srv_meta = self.get_service_metadata(srv_data["id"])
+                srv_name = ((srv_meta.get("attributes") or {}).get("name") or "").strip() or None
+
+            if ch_name and srv_name and srv_name.lower() != ch_name.lower():
+                platform_name = f"{srv_name} / {ch_name}"
+            else:
+                platform_name = (
+                    ch_name
+                    or srv_name
+                    or (
+                        "Telegram Channel"
+                        if has_ch
+                        else "Darknet Forum"
+                        if has_srv
+                        else "Unknown Platform"
+                    )
+                )
 
             iso_time = (
                 datetime.fromtimestamp(msg_ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
@@ -332,6 +349,7 @@ class GTIDDWClient:
             formatted.append({
                 "id": m.get("id"),
                 "platform": platform_name,
+                "service": srv_name,
                 "type": attrs.get("communication_type"),
                 "subject": attrs.get("subject"),
                 "text": trans_text or orig_text,
@@ -383,6 +401,23 @@ class GTIDDWClient:
         platforms = [p.get("platform") for p in historical_posts if p.get("platform")]
         unique_platforms = sorted(list(set(platforms)))
 
+        platform_keys = set()
+        for p in historical_posts:
+            plat = p.get("platform")
+            if p.get("type") == "forum_post":
+                raw_srv = p.get("service")
+                srv = raw_srv.strip() if isinstance(raw_srv, str) else raw_srv
+                if srv:
+                    key = srv
+                elif "service" not in p and isinstance(plat, str) and " / " in plat:
+                    key = plat.split(" / ", 1)[0].strip() or plat
+                else:
+                    key = plat
+            else:
+                key = plat
+            if key:
+                platform_keys.add(key)
+
         # Copypasta detection via normalized message hashes
         text_hashes = []
         for p in historical_posts:
@@ -432,7 +467,7 @@ class GTIDDWClient:
             "window_start_iso": window_start_iso,
             "window_end_iso": window_end_iso,
             "total_historical_posts_retrieved": total,
-            "unique_platforms_count": len(unique_platforms),
+            "unique_platforms_count": len(platform_keys),
             "platforms_observed": unique_platforms[:8],
             "copypasta_broadcast_rate": copypasta_rate,
             "activity_span_days": span_days,

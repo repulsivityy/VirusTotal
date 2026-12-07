@@ -23,19 +23,18 @@ Deliver a streamlined, high-accuracy standalone CLI tool that gathers sliding co
 
 ---
 
-### Milestone 1.2: Streamlined CTI Prompt & Synthesis (`analyzer.py`)
+### Milestone 1.2: Streamlined CTI Prompt & Synthesis (`analyzer.py`, `v5.0-minimal-core`)
 * [x] **Task 1.2.1: Integrate Thread Root Grounding in Prompt**
-  - Add Section `1b. FORUM THREAD ROOT CONTEXT` when post belongs to a `conversation_thread`.
-* [x] **Task 1.2.2: Streamlined WEP Output Schema**
-  - Focus strictly on:
-    - `threat_and_supply_chain`: `intent_category`, `estimative_probability` (`level`, `probability_range`, `criteria_matched`, `rationale`), `is_actionable_threat`, `explicitly_claimed_actor`, `targeted_entities`, `targeted_sectors`, `targeted_technologies`.
-    - `community_sentiment_and_reaction`: `reaction_status`, `buyer_interest_detected`, `vouches_detected`, `disputes_or_scam_warnings`, `supporting_evidence_quotes`, `reaction_narrative`.
-    - `channel_intelligence`: `primary_theme`, `channel_context_takeaway`, `channel_credibility`.
-    - `behavioral_commentary`, `investigative_recommendation`, `analytic_scope_disclaimer`, and `executive_summary`.
+  - Include `THREAD ROOT (Post #1 ...)` when the post belongs to a `conversation_thread`, strip verbatim nested `Post #1` quotes from replies (`> 200` stripped chars), and anchor non-unlock mid-thread forum replies on `Post #1`.
+* [x] **Task 1.2.2: Streamlined WEP Output Schema & Deterministic Invariants**
+  - Preserve the backward-compatible schema (`threat_and_supply_chain`, `community_sentiment_and_reaction` incl. `post_author_posture` and 3-tier `stale_or_broken_data_warnings`, `channel_intelligence`, `behavioral_commentary`, `investigative_recommendation`, `analytic_scope_disclaimer`, `executive_summary`, `_metadata`).
+  - Default to `gemini-3.8-flash` with explicit `promptFeedback.blockReason` error reporting when `candidates` is empty (standard Gemini 4 models block active RCE/IAB prompts at input cyber classifiers).
+  - Enforce deterministic post-processing floors for staleness (thread age + `> 60d` embedded sample/breach date gaps) and `is_actionable_threat = false` for `Unlikely` / `Remote` / `Undetermined_Insufficient_Data`, `Unlock_Filler`, or `General_Chatter`.
 * [x] **Task 1.2.3: Verify Prompt Delimiting & Injection Resistance**
-  - Wrap all untrusted user content in `<<<UNTRUSTED_CONTENT>>>` with explicit security and attribution directives.
-* [x] **Task 1.2.4: Section `1d` — Observable Context Signals with Reading Rules**
-  - Inject the deterministic commentary lines (sanitized, inside `<<<UNTRUSTED_CONTENT>>>`) preceded by rules: call-out ≠ promotion; relayed/parroted ≠ endorsement; bot handle may be benign; do not assert same-operator links beyond the signal. `behavioral_commentary` schema text mirrors the same vocabulary and the fixed "Standard organic post…" fallback.
+  - Sanitize `<<<` / `>>>` markers and wrap all untrusted user content (window messages, thread root, author history, and extracted `@handles`) in `<<<UNTRUSTED_CONTENT>>>`.
+* [x] **Task 1.2.4: 4-Rule Structural Prompt, Retrieval Warnings & Account Age**
+  - Inject structural commentary lines, `Metrics JSON`, neutral extracted `@handles`, `RETRIEVAL WARNINGS / INCOMPLETE CONTEXT` (when `retrieval_errors` is non-empty, preventing "no replies" claims when thread/channel linkage is missing), and `author_profile.creation_timestamp` (UTC ISO + age in days before target post, when available).
+  - Tighten grounding for `behavioral_commentary` (avoid claiming consistent contact routing across rotated channels or inferring standardized terms from truncated snippets) and `targeted_sectors` (label underground/cybercrime forums or clones as `"Cybercrime Forum"` rather than `"Technology"`).
 
 ---
 
@@ -49,27 +48,24 @@ Deliver a streamlined, high-accuracy standalone CLI tool that gathers sliding co
 * [x] **Task 1.3.4: Window Floor Enforcement**
   - `--window` is clamped to 1–40, then raised to `MIN_CONTEXT_WINDOW` (7) with an ℹ️ console note; both `window_size_requested` and `window_size_configured` are exported.
 * [x] **Task 1.3.5: Commentary & Handle Table Rendering**
-  - Print `💡 Observable Context Commentary` bullets and a `🔗 @Handle Classification` table (verdict, bot role, promoter / relayed / call-out / neutral counts; up to 8 rows, `mention_only` rows hidden unless the handle is in the target post). `behavioral_commentary` is shown in the CTI highlights after an LLM run.
+  - Print `💡 Observable Context Commentary` bullets and `🔗 Extracted @Handles (Target / Thread Root)` rows (`[BOT]` flag, location tags `target post` / `thread root` / `TARGET AUTHOR`, and `senders`; up to 8 rows). `behavioral_commentary` is shown in the CTI highlights after an LLM run.
 * [x] **Task 1.3.6: Dry-Run Export & `.env` Autoload**
   - `--dry-run --output` writes the record with `"analysis": null`; API keys are also read from `./.env`, `standalone_code/.env`, its parent `.env`, or `~/.env` without overriding exported variables.
 
 ---
 
-### Milestone 1.4: Deterministic Behavioral Signals (`context_signals.py`, no network)
-* [x] **Task 1.4.1: Threshold Constants & Window Floor**
-  - `MIN_CONTEXT_WINDOW = 7`, `BROADCAST_MIN_HISTORY = 3`, `BROADCAST_MIN_RATE = 0.5`, `PAIRED_MEDIA_MAX_GAP_SEC = 5`, `VELOCITY_RADIUS_SEC = 90`, `VELOCITY_MIN_MESSAGES = 4`, `VELOCITY_MIN_SENDERS = 4`, `UNLOCK_REPLY_MAX_CHARS = 20`, `QUOTE_ONLY_OWN_WORDS_MAX = 40`, `NEAR_DUPLICATE_RATIO = 0.85`, `NEAR_DUPLICATE_MIN_CHARS = 40`, `MAX_HANDLE_INSIGHTS = 6`.
-* [x] **Task 1.4.2: Broadcast / Paired-Media / Duplicate-Copy / Velocity / Forum-Unlock Heuristics**
-  - Velocity is measured as a ± 90 s radius around the target (not the span of the whole slice); forum-unlock reports the count of surrounding replies that are short or quote-only.
-* [x] **Task 1.4.3: @handle Mention Classification (promotion vs. scam call-out vs. parroting)**
-  - Per-mention type (`scam_callout` with negation scrubbing / `neutral_mention` for an addressed reply that opens with the handle / `promoted_contact` / `neutral_mention`) and provenance (`original` / `quoted` / `forwarded` / `relayed_copy` / `self_repost`).
-  - Per-handle verdict precedence: `disputed_handle` > `community_scam_callout` > `coordinated_promotion` > `relayed_ad_copy` > `parroted_handle` > `single_promoted_contact` > `addressed_target_author` > `bot_contact_in_window` > `mention_only`.
-  - Handles sharing identical promoter/relayer/warner sets (and target-author status) collapse into one commentary line.
-* [x] **Task 1.4.4: Bot-Handle Context**
-  - `…bot` handles are flagged with the role implied nearby (`escrow/guarantor`, `fallback contact`, `support/admin`, `storefront/order`, or *role not stated*) and a caveat that the bot may be benign or merely parroted — never asserted as actor infrastructure. A later mention can still supply the role if the first one did not. Bots advertised only by surrounding accounts share one line grouped per advertiser.
-* [x] **Task 1.4.5: Offline Regression Harness**
-  - Synthetic-window checks for every verdict, negation handling, thresholds, quote-only counting, grouping, bot-role upgrade, the `bot_contact_in_window` verdict and the sender cross-reference cases (`tests/test_context_signals.py`, 50 assertions); plus replay of an exported JSON record without API calls (`tests/replay_record.py`).
-* [x] **Task 1.4.6: Sender Cross-Reference**
-  - Author labels are resolved to handles (`Display (@name)` or bare forum usernames); each mentioned handle records `also_posts_in_window` (author label of the window message it sent, if any) and `is_target_author`. Commentary lines append *"is the TARGET AUTHOR's own handle"* (ranked first among equals, with the count of neutral addresses) or *"also posts in this window"*; a bare list of bot handles that are all active senders is described as a roster, not a contact. Console table rows carry `(TARGET AUTHOR)` / `(also posts in window)` tags.
+### Milestone 1.4: Language-Agnostic Structural Signals (`context_signals.py`, no network — simplified in `v5.0`)
+* [x] **Task 1.4.1: Minimal Constants & Window Floor**
+  - Replaced the legacy multilingual scam lexicon and 9-verdict handle classifier with pure mathematical/structural signals. Constants: `MIN_CONTEXT_WINDOW = 7`, `THREAD_AGE_FRESH_DAYS = 15`, `THREAD_AGE_STALE_DAYS = 60`, `MEDIA_PLACEHOLDER`.
+* [x] **Task 1.4.2: Nested-Quote Stripping & Embedded Sample / Breach Date Staleness**
+  - `strip_nested_root_quote()` strips verbatim `Post #1` quote blocks before measuring reply length and near-duplicates.
+  - `_extract_sample_date_gap()` extracts ISO (`YYYY-MM-DD`), Unix epoch (`17XXXXXXXX`), and month/year (`MM.YYYY`, `MM/YYYY`, `YYYY.MM`, `YYYY/MM`, conservatively floored to day `28`) dates after stripping GTI `Forward at:` headers; `classify_thread_age_staleness()` assigns `false` / `partial` / `true` (`≤ 15d` / `15–60d` / `> 60d`).
+* [x] **Task 1.4.3: Window Diversity, Repetition & Paired Media Metrics**
+  - Computes single-author monologue, two-account forum thread, multi-vendor megaphone (`≥ 6` human senders), window near-duplicate count (`SequenceMatcher ≥ 0.80`), paired `≤ 5 s` uncaptioned media drops, and author 14-day short-reply (`≤ 25` chars) and pairwise template similarity (`SequenceMatcher ≥ 0.75`) rates.
+* [x] **Task 1.4.4: Neutral Email-Safe `@handle` Extraction**
+  - Excludes corporate email domains and broadcast pings (`@everyone`, `@here`, `@all`), deduplicates immediate (`≤ 15 s`) auto-translator bot repeats, and exports neutral fields (`handle`, `is_bot`, `in_target_post`, `in_thread_root`, `is_target_author`, `senders`, `snippet`).
+* [x] **Task 1.4.5: Local Offline Regression & Replay Scripts**
+  - Local (gitignored by parent `test*` rule) checks under `standalone_code/tests/test_context_signals.py` and `standalone_code/tests/replay_record.py` aligned with the `v5.0` structural signal schema.
 
 ---
 
@@ -84,8 +80,8 @@ Expand upon single-post evaluation by correlating the target author's handle or 
   - Restrict historical post retrieval and corroboration queries to this window to avoid conflating stale historical events.
 * [x] **Task 2.1.2: Multi-Platform Author Querying (Baseline Implemented)**
   - Search GTI DDW by `author.id` (Tier 1) and alias `author.name` (Tier 2), excluding the target post itself.
-* [x] **Task 2.1.3: Deterministic Behavioral Metrics (Baseline Implemented)**
-  - Compute platform dispersion, copypasta broadcast rate, and active window span via `--profile-author`.
+* [x] **Task 2.1.3: Deterministic Behavioral Metrics & Platform Normalization (Baseline Implemented)**
+  - Format author-history locations as `<service> / <channel>` (retaining `service` separately), deduplicate `forum_post` entries by `service` for `unique_platforms_count` so sub-boards on one forum count as one platform (keeping distinct non-forum channels separate), and compute copypasta broadcast rate and active window span via `--profile-author`.
 
 ### Milestone 2.2: Cross-Channel Sentiment & Reputation Extraction
 * [ ] **Task 2.2.1: Sentiment Extraction Across Platforms**

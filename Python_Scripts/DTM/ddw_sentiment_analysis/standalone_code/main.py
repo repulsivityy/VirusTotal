@@ -295,23 +295,23 @@ def main():
             print(f"   • {ins}")
     shown_handles = [
         h for h in handle_mentions
-        if h.get("assessment") != "mention_only" or h.get("in_target_post") or h.get("is_target_author")
+        if h.get("in_target_post") or h.get("in_thread_root") or h.get("is_target_author")
     ]
     if shown_handles:
         print("-" * 70)
-        print("🔗 @Handle Classification (window scan):")
+        print("🔗 Extracted @Handles (Target / Thread Root):")
         for h in shown_handles[:8]:
-            bot_tag = f" [BOT: {h.get('bot_role_hint') or 'role not stated'}]" if h.get("is_bot") else ""
-            where = " (in target post)" if h.get("in_target_post") else ""
+            bot_tag = " [BOT]" if h.get("is_bot") else ""
+            where_parts = []
+            if h.get("in_target_post"):
+                where_parts.append("target post")
+            if h.get("in_thread_root"):
+                where_parts.append("thread root")
             if h.get("is_target_author"):
-                where += " (TARGET AUTHOR)"
-            elif h.get("also_posts_in_window"):
-                where += " (also posts in window)"
-            print(f"   • {h['handle']}{bot_tag}{where} → {h['assessment']}")
-            print(
-                f"       promoters: {len(h.get('promoters', []))} | relayed/quoted: {len(h.get('relayers', []))} "
-                f"| scam call-outs: {len(h.get('warners', []))} | neutral: {len(h.get('neutral_mentioners', []))}"
-            )
+                where_parts.append("TARGET AUTHOR")
+            where = f" ({', '.join(where_parts)})" if where_parts else ""
+            senders = ", ".join(h.get("senders") or []) or "Unknown"
+            print(f"   • {h['handle']}{bot_tag}{where} — senders: {senders}")
     print("-" * 70)
 
     if retrieval_errors:
