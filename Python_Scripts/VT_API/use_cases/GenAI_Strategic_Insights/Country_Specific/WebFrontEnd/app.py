@@ -28,7 +28,7 @@ with st.sidebar:
         help="Filter reports by their origin. 'Crowdsourced' excludes GTI, 'GTI' is only Google Threat Intelligence, 'Both' includes all sources."
     )
 
-    model = st.selectbox("Gemini Model", ["gemini-4-hydrogen", "gemini-4-argon"])
+    model = st.selectbox("Gemini Model", ["gemini-helium", "gemini-4-neon"])
     enrich_cve = st.toggle("Enrich CVEs?", value=True, help="If enabled, extracts CVEs from the summary and adds a details table.")
     
     st.markdown("### Optional Filters")
