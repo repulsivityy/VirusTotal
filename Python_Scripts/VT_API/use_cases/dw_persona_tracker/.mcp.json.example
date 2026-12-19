@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "gti": {
+      "command": "uvx",
+      "args": ["gti-mcp"],
+      "env": {
+        "VT_APIKEY": "${GTI_API_KEY}"
+      }
+    },
+    "gti-agentic": {
+      "command": "uvx",
+      "args": ["gti-agentic-mcp"],
+      "env": {
+        "VT_APIKEY": "${GTI_API_KEY}"
+      }
+    }
+  }
+}

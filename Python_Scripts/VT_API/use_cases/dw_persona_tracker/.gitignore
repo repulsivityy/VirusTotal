@@ -1,0 +1,34 @@
+# Live investigation bundles (synced to Firestore, never committed to Git)
+data/investigations/
+data/exports/
+*.bundle.json
+
+# GCP credentials & environment files
+.env
+.env.*
+!.env.example
+*sa-key*.json
+*credentials*.json
+service-account*.json
+
+# Local MCP overrides containing API keys
+.mcp.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

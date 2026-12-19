@@ -1,0 +1,12 @@
+[
+  {
+    "name": "keep-recent-builds",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 5 }
+  },
+  {
+    "name": "delete-old-builds",
+    "action": { "type": "Delete" },
+    "condition": { "olderThan": "604800s" }
+  }
+]

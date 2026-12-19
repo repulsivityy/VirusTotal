@@ -1,0 +1,276 @@
+{
+  "schema_version": "2.0",
+  "stix_spec_version": "2.1",
+  "persona": {
+    "id": "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68",
+    "slug": "phantom-broker-99",
+    "display_name": "PhantomBroker99",
+    "known_aliases": [
+      "PhantomBroker99",
+      "PB99_Sales"
+    ],
+    "status": "active",
+    "summary": "Financially motivated data broker advertising logistics and retail customer databases across underground forums and Telegram.",
+    "motivations": [
+      "Financial Gain"
+    ],
+    "primary_languages": [
+      "en",
+      "ru"
+    ],
+    "targeted_sectors": [
+      "Logistics",
+      "Retail"
+    ],
+    "targeted_regions": [
+      "AU",
+      "US"
+    ],
+    "ttps": [
+      "T1530",
+      "T1567"
+    ],
+    "confidence": 90,
+    "overall_credibility_wep": "Highly_Likely",
+    "first_seen": "2026-08-01T10:00:00Z",
+    "last_seen": "2026-12-10T14:30:00Z",
+    "ecosystem_ids": [
+      "intrusion-set--d551b278-b680-5e79-8775-2fa9dd14c331"
+    ],
+    "gti_references": [
+      {
+        "source_name": "Google Threat Intelligence Dark Web",
+        "description": "GTI Dark Web Listing (Synthetic Example)",
+        "url": "https://www.virustotal.com/gui/dark-web/00000000-0000-4000-8000-000000000001",
+        "external_id": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "open_web_references": [
+      {
+        "source_name": "Example Security News",
+        "description": "Acme Logistics Breach Reporting",
+        "url": "https://example.com/news/acme-logistics-breach"
+      }
+    ]
+  },
+  "ecosystems": [
+    {
+      "id": "intrusion-set--d551b278-b680-5e79-8775-2fa9dd14c331",
+      "slug": "example-extortion-ring",
+      "name": "Example Extortion Ring",
+      "ecosystem_type": "cluster",
+      "summary": "Loosely affiliated data-extortion brokers sharing negotiation channels.",
+      "gti_collection_id": null,
+      "member_persona_ids": [
+        "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68"
+      ],
+      "first_seen": "2026-08-01T10:00:00Z",
+      "last_seen": "2026-12-10T14:30:00Z"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "infrastructure--216f53fa-4a75-55d5-8859-926bb298ad3a",
+      "slug": "example-forum",
+      "name": "example-forum[.]local",
+      "platform_type": "darkweb_forum",
+      "domain_defanged": "example-forum[.]local"
+    }
+  ],
+  "identifiers": [
+    {
+      "id": "user-account--455303e5-4237-5311-b5d0-9db8669d7bf1",
+      "identifier_type": "tox_id",
+      "stix_type": "user-account",
+      "stix_account_type": "tox",
+      "value_display": "0000000000000000000000000000000000000000000000000000000000000000000000000001",
+      "value_normalized": "0000000000000000000000000000000000000000000000000000000000000000000000000001",
+      "platform": "Tox P2P Messenger",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "last_seen": "2026-12-10T14:30:00Z",
+      "notes": "Disclosed in sales thread; pivoted across DTM with 0 collisions on other handles."
+    },
+    {
+      "id": "domain-name--32763b0c-0957-56ba-92d5-536a1c1a0fed",
+      "identifier_type": "domain_defanged",
+      "stix_type": "domain-name",
+      "stix_account_type": null,
+      "value_display": "phantombroker[.]example",
+      "value_normalized": "phantombroker.example",
+      "platform": "Open Web",
+      "first_seen": "2026-11-20T00:00:00Z",
+      "last_seen": "2026-12-01T00:00:00Z",
+      "notes": "Candidate naming collision; quarantined via STIX opinion (strongly-disagree)."
+    }
+  ],
+  "claims": [
+    {
+      "id": "incident--3c77f00f-007e-50d0-ac1b-070d6666bba9",
+      "claim_slug": "claim--acme-logistics-202612-data-breach-sale",
+      "title": "Acme Logistics 2M Customer Database Sale",
+      "claim_type": "data_breach_sale",
+      "credibility_verdict": "Verified",
+      "attribution_confidence": 90,
+      "attribution_wep": "Highly_Likely",
+      "lifecycle_status": "victim_confirmed",
+      "summary": "Advertised a 2M-row customer database allegedly exfiltrated from Acme Logistics; victim publicly confirmed unauthorized access. Schema headers only recorded.",
+      "claimed_victim": {
+        "org_name": "Acme Logistics",
+        "domain_defanged": "acmelogistics[.]example",
+        "sector": "Logistics",
+        "region_iso2": "AU"
+      },
+      "claimed_scope": {
+        "record_count": 2000000,
+        "data_volume_gb": 18.5,
+        "data_fields_schema": [
+          "email",
+          "name",
+          "phone",
+          "shipping_address"
+        ]
+      },
+      "monetization": {
+        "asking_price_usd_min": 50000,
+        "asking_price_usd_max": 75000,
+        "price_history": [
+          {
+            "date": "2026-12-01",
+            "price_usd": 75000,
+            "note": "Initial forum asking price"
+          },
+          {
+            "date": "2026-12-08",
+            "price_usd": 50000,
+            "note": "Negotiation discount via Tox"
+          }
+        ],
+        "escrow_mentioned": true
+      },
+      "proof_artifacts_observed": [
+        "sample_schema_posted_redacted",
+        "victim_public_disclosure"
+      ],
+      "external_corroboration": {
+        "victim_acknowledged": true,
+        "gtig_report_id": null,
+        "corroborating_refs": [
+          {
+            "source_name": "Example Security News",
+            "description": "Acme Logistics confirms breach",
+            "url": "https://example.com/news/acme-logistics-breach"
+          }
+        ]
+      },
+      "linked_persona_ids": [
+        "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68"
+      ],
+      "supporting_event_ids": [
+        "observed-data--f452aecf-92c7-5fb9-8739-77a7ccb8c9b1"
+      ],
+      "first_seen": "2026-12-01T09:00:00Z",
+      "last_seen": "2026-12-08T14:30:00Z"
+    }
+  ],
+  "edges": [
+    {
+      "id": "relationship--b568ec69-023a-54c0-9b8b-4d1cbd5d75c4",
+      "source_ref": "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68",
+      "target_ref": "user-account--455303e5-4237-5311-b5d0-9db8669d7bf1",
+      "relationship_type": "uses",
+      "confidence": 100,
+      "wep_label": "Certain",
+      "rationale": "Disclosed directly by verified forum account in sales thread negotiation replies.",
+      "pivot_hop": 0,
+      "start_time": "2026-12-01T09:00:00Z",
+      "stop_time": "2026-12-10T14:30:00Z",
+      "external_references": [
+        {
+          "source_name": "Google Threat Intelligence Dark Web",
+          "description": "GTI Dark Web Thread",
+          "url": "https://www.virustotal.com/gui/dark-web/00000000-0000-4000-8000-000000000001",
+          "external_id": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "id": "relationship--843304c2-5656-5b31-8802-d120489befd4",
+      "source_ref": "incident--3c77f00f-007e-50d0-ac1b-070d6666bba9",
+      "target_ref": "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68",
+      "relationship_type": "attributed-to",
+      "confidence": 90,
+      "wep_label": "Highly_Likely",
+      "rationale": "Listed directly by PhantomBroker99 with verifiable Tox negotiation handle.",
+      "pivot_hop": 0,
+      "start_time": "2026-12-01T09:00:00Z",
+      "stop_time": "2026-12-08T14:30:00Z",
+      "external_references": [
+        {
+          "source_name": "Google Threat Intelligence Dark Web",
+          "description": "GTI Dark Web Thread",
+          "url": "https://www.virustotal.com/gui/dark-web/00000000-0000-4000-8000-000000000001",
+          "external_id": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ],
+  "opinions": [
+    {
+      "id": "opinion--3d40aa57-1ec7-5351-9df2-6e45b766566c",
+      "opinion": "strongly-disagree",
+      "explanation": "phantombroker[.]example is an unrelated legitimate security researcher blog; excluded from standard STIX IOC exports.",
+      "object_refs": [
+        "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68",
+        "domain-name--32763b0c-0957-56ba-92d5-536a1c1a0fed"
+      ],
+      "external_references": []
+    }
+  ],
+  "events": [
+    {
+      "id": "observed-data--f452aecf-92c7-5fb9-8739-77a7ccb8c9b1",
+      "timestamp": "2026-12-01T09:00:00Z",
+      "title": "Initial Forum Listing for Acme Logistics Customer Database",
+      "summary": "Posted initial sale advertisement for 2M Acme Logistics records ($75,000 asking price) with Tox negotiation handle; no raw PII stored.",
+      "persona_ids": [
+        "threat-actor--16c3b833-bbd6-5ad6-b77b-ada48ddd5f68"
+      ],
+      "ecosystem_ids": [],
+      "claim_id": "incident--3c77f00f-007e-50d0-ac1b-070d6666bba9",
+      "platform_id": "infrastructure--216f53fa-4a75-55d5-8859-926bb298ad3a",
+      "source_channel_type": "darkweb_forum",
+      "event_type": "claim_announcement",
+      "confidence": 90,
+      "wep_label": "Highly_Likely",
+      "extracted_identifier_ids": [
+        "user-account--455303e5-4237-5311-b5d0-9db8669d7bf1"
+      ],
+      "external_references": [
+        {
+          "source_name": "Google Threat Intelligence Dark Web",
+          "description": "GTI Dark Web Post",
+          "url": "https://www.virustotal.com/gui/dark-web/00000000-0000-4000-8000-000000000001",
+          "external_id": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ],
+  "investigation_meta": {
+    "id": "report--686b93c2-e349-5ab0-abd4-4169467d424d",
+    "harness": "gemini-cli",
+    "model": "gemini",
+    "skills_used": [
+      "persona-investigate",
+      "persona-pivot",
+      "persona-publish"
+    ],
+    "pivots_attempted": [
+      {
+        "identifier_type": "tox_id",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000000000000001",
+        "outcome": "Confirmed across 2 threads; 0 collisions on other aliases."
+      }
+    ],
+    "investigated_at": "2026-12-18T15:30:00Z"
+  }
+}
